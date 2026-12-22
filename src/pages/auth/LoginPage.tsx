@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Navigate } from 'react-router'
 import { BanchankoLogo } from '@/features/auth/components/BanchankoLogo'
 import { GoogleButton } from '@/features/auth/components/GoogleButton'
+import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '@/features/auth/demo'
 import { useAuth } from '@/features/auth/hooks/useCurrentUser'
 import { TermsLink } from '@/features/legal'
 import { ROUTES } from '@/constants'
@@ -9,21 +10,11 @@ import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 
 /**
- * 체험 계정 — 누구나 눌러서 더미 학급(supabase/scripts/seed-demo.sql)을 둘러본다.
- * 비밀번호는 공개된 값이다. 이 계정에는 지어낸 데이터만 있고, 탈퇴·학년도 종료는 DB 가 막는다.
- */
-/**
  * 구글 로그인을 보여줄지. 전시 기간에는 관람객의 실제 계정이 쌓이지 않게 숨겨 둔다.
  * 다시 켜려면 배포 환경 변수에 VITE_GOOGLE_LOGIN=true 를 넣고 다시 배포한다.
  */
 const GOOGLE_LOGIN = import.meta.env.VITE_GOOGLE_LOGIN === 'true'
 
-const DEMO_PASSWORD = 'mirim-10e4c684'
-
-const DEMO_ACCOUNTS = [
-  { label: '선생님으로 둘러보기', email: 'teacher@demo.invalid' },
-  { label: '학생으로 둘러보기', email: 'student@demo.invalid' },
-]
 
 /** 로그인 화면 (F-UBHBGS). 구글 OAuth 하나만 제공한다. 그 아래에 체험 계정 둘러보기가 있다. */
 export function LoginPage() {

@@ -58,6 +58,8 @@ interface SummarizeRequest {
   body?: string
   today?: string
   facts?: string[]
+  /** 'teacher' 면 학급 상황을 담임에게 보고하는 말투로 쓴다 */
+  audience?: 'student' | 'teacher'
 }
 
 function json(body: unknown, status = 200): Response {
@@ -85,7 +87,25 @@ function noticePrompt(title: string, body: string): { system: string; user: stri
   }
 }
 
-function todayPrompt(today: string, facts: string[]): { system: string; user: string } {
+function todayPrompt(
+  today: string,
+  facts: string[],
+  audience: 'student' | 'teacher',
+): { system: string; user: string } {
+  if (audience === 'teacher') {
+    return {
+      system: [
+        '너는 학급 앱 "반창고"의 도우미다. 담임 선생님에게 오늘 우리 반 상황을 두 문장 안쪽으로 알려 준다.',
+        `오늘은 ${today} 이다.`,
+        '아래 [학급 정보]에서 출결 상황을 먼저, 그다음 오늘 마감·일정, 곧 다가오는 것 순서로 말한다.',
+        '학생이 할 일을 지시하는 말투가 아니라, 선생님이 반을 한눈에 파악하도록 보고하는 말투로 쓴다.',
+        '항목을 그대로 나열하지 말고 자연스러운 말로 묶는다. 120자 안쪽으로 쓴다.',
+        ...COMMON_RULES,
+      ].join('\n'),
+      user: `[학급 정보]\n${facts.map((fact) => `- ${fact}`).join('\n')}`,
+    }
+  }
+
   return {
     system: [
       '너는 학급 앱 "반창고"의 도우미다. 오늘 챙길 것을 한두 문장으로 짧게 말해 준다.',
@@ -136,7 +156,7 @@ Deno.serve(async (request) => {
     const today = /^\d{4}-\d{2}-\d{2}$/.test(payload.today ?? '')
       ? payload.today!
       : new Date().toISOString().slice(0, 10)
-    prompt = todayPrompt(today, facts)
+    prompt = todayPrompt(today, facts, payload.audience === 'teacher' ? 'teacher' : 'student')
   } else {
     return json({ error: '알 수 없는 kind 입니다.' }, 400)
   }

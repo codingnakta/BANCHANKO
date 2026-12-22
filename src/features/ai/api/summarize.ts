@@ -23,6 +23,10 @@ export function summarizeNotice(title: string, body: string): Promise<string | n
 }
 
 /** 오늘·임박한 학급 데이터를 한두 문장으로 묶는다. */
-export function summarizeToday(today: string, facts: string[]): Promise<string | null> {
-  return summarize({ kind: 'today', today, facts })
+export function summarizeToday(
+  today: string,
+  facts: string[],
+  audience: 'student' | 'teacher' = 'student',
+): Promise<string | null> {
+  return summarize({ kind: 'today', today, facts, audience })
 }

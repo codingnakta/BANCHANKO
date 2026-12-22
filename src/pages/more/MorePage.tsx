@@ -7,7 +7,9 @@ import { Badge, Button, Input, Modal } from '@/components/ui'
 import { ROUTES } from '@/constants'
 import { useQueryClient } from '@tanstack/react-query'
 import { ConfirmDeleteDialog, deleteMyAccount } from '@/features/account'
+import { DEMO_ACCOUNTS, DEMO_PASSWORD, isDemoEmail } from '@/features/auth/demo'
 import { useAuth } from '@/features/auth/hooks/useCurrentUser'
+import { supabase } from '@/lib/supabase'
 import { useMySeat } from '@/features/auth/hooks/useMySeat'
 import { updateMyName } from '@/features/auth/api/mySeat'
 import { useClassroom } from '@/features/classroom'
@@ -31,6 +33,27 @@ export function MorePage() {
   // 명단에 적힌 학번·이름을 먼저 쓴다. 구글 계정 이름은 학급의 기준이 아니다.
   const { data: seat } = useMySeat()
   const isTeacher = user?.role === 'teacher'
+
+  // 체험 계정은 로그아웃 없이 반대 역할 화면으로 바로 넘어갈 수 있다
+  const demoOther = isDemoEmail(user?.email)
+    ? DEMO_ACCOUNTS.find((account) => account.email !== user?.email)
+    : undefined
+  const [switching, setSwitching] = useState(false)
+
+  async function switchDemoRole() {
+    if (!demoOther || switching) return
+    setSwitching(true)
+    const { error } = await supabase.auth.signInWithPassword({
+      email: demoOther.email,
+      password: DEMO_PASSWORD,
+    })
+    if (error) {
+      setSwitching(false)
+      return
+    }
+    // 앞 계정의 데이터가 남지 않게 처음부터 다시 연다
+    window.location.assign(ROUTES.root)
+  }
 
   // 교사는 화면에 뜨는 이름을 직접 고친다. 학생 이름은 명단이 기준이라 못 고친다.
   const [editingName, setEditingName] = useState<string | null>(null)
@@ -122,9 +145,22 @@ export function MorePage() {
           />
         </Group>
 
-        <Group title="계정">
-          <MenuRow label="회원 탈퇴" onClick={() => setLeaving(true)} />
-        </Group>
+        {demoOther && (
+          <Group title="둘러보기">
+            <MenuRow
+              label={demoOther.role === 'student' ? '학생 화면으로 바꾸기' : '선생님 화면으로 바꾸기'}
+              meta={switching ? '바꾸는 중…' : undefined}
+              onClick={() => void switchDemoRole()}
+            />
+          </Group>
+        )}
+
+        {/* 체험 계정은 지울 수 없어 탈퇴를 보여주지 않는다 */}
+        {!demoOther && (
+          <Group title="계정">
+            <MenuRow label="회원 탈퇴" onClick={() => setLeaving(true)} />
+          </Group>
+        )}
 
         <button
           type="button"

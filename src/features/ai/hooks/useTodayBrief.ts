@@ -33,10 +33,15 @@ function buildFacts(summary: DashboardSummary, todayIso: string): string[] {
  * 근거가 하나도 없으면 부르지 않는다 — 없는 할 일을 지어내지 않기 위해서다.
  * 같은 날 같은 근거면 기기에 남겨 둔 답을 다시 써서 호출을 아낀다.
  */
-export function useTodayBrief(summary: DashboardSummary | undefined): string | null {
+export function useTodayBrief(
+  summary: DashboardSummary | undefined,
+  /** 교사에게는 학급 상황(출결 등)을 더해 반 전체를 훑어 준다 */
+  options: { audience?: 'student' | 'teacher'; extraFacts?: string[] } = {},
+): string | null {
+  const { audience = 'student', extraFacts = [] } = options
   const todayIso = getTodayIso()
-  const facts = summary ? buildFacts(summary, todayIso) : []
-  const cacheKey = `${todayIso}|${facts.join('|')}`
+  const facts = summary ? [...extraFacts, ...buildFacts(summary, todayIso)] : []
+  const cacheKey = `${audience}|${todayIso}|${facts.join('|')}`
 
   const { data } = useQuery({
     queryKey: ['ai', 'todayBrief', cacheKey],
@@ -48,7 +53,7 @@ export function useTodayBrief(summary: DashboardSummary | undefined): string | n
         // 저장된 값이 깨졌으면 새로 만든다
       }
 
-      const text = await summarizeToday(todayIso, facts)
+      const text = await summarizeToday(todayIso, facts, audience)
       if (text) {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify({ key: cacheKey, text }))
