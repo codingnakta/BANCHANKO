@@ -99,7 +99,7 @@ export function LoginPage() {
           </p>
         ) : (
           <p className="mt-5 text-center text-xs leading-relaxed text-ink-500">
-            지어낸 학급 데이터로 둘러보는 체험 화면이에요.
+            지금은 둘러보기만 이용할 수 있어요.
           </p>
         )}
       </div>
