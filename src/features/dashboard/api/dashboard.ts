@@ -2,7 +2,7 @@ import { format } from 'date-fns'
 import { supabase } from '@/lib/supabase'
 import { getNow } from '@/lib/date'
 import { fetchMyClassroom } from '@/features/classroom/api/myClassroom'
-import { notificationSince } from '@/features/notifications/api/notifications'
+import { fetchReads, notificationSince } from '@/features/notifications/api/notifications'
 import type { ClassroomRow, PostRow } from '@/lib/supabase/database.types'
 import type {
   CleaningDuty,
@@ -144,8 +144,10 @@ export async function fetchDashboard(
       .select('*')
       .eq('classroom_id', classroom.id)
       .eq('weekday', now.getDay()),
-    // 내가 읽은 글 (RLS 가 본인 것만 내준다)
-    supabase.from('notification_reads').select('post_id'),
+    // 내가 읽은 글 (체험 계정은 이 브라우저에 남긴 것)
+    supabase.auth
+      .getSession()
+      .then(({ data }) => (data.session ? fetchReads(data.session.user.id) : [])),
   ])
 
   // 조용히 빈 화면을 보여주면 "등록했는데 안 뜬다"의 원인을 알 수 없다. 그대로 드러낸다.
@@ -158,7 +160,7 @@ export async function fetchDashboard(
   }
 
   const posts = postsResult.data ?? []
-  const readIds = new Set((readsResult.data ?? []).map((row) => row.post_id))
+  const readIds = new Set(readsResult.map((row) => row.post_id))
   const withRead = (post: PostRow) => toNotice(post, readIds)
   const notices = posts
     .filter((post) => post.type === 'notice' || post.type === 'newsletter')
