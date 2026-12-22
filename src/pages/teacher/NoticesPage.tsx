@@ -10,9 +10,15 @@ import { deleteNotice, fetchNotices, noticeKeys } from '@/features/teacher/api/n
 import { formatDate, relativeDayLabel } from '@/lib/date'
 import type { PostType } from '@/lib/supabase/database.types'
 
-const TYPE_LABEL: Record<PostType, string> = { notice: '공지', assignment: '과제', event: '행사' }
+const TYPE_LABEL: Record<PostType, string> = {
+  notice: '공지',
+  newsletter: '가정통신문',
+  assignment: '과제',
+  event: '행사',
+}
 const TYPE_TONE: Record<PostType, 'brand' | 'warning' | 'success'> = {
   notice: 'brand',
+  newsletter: 'success',
   assignment: 'warning',
   event: 'success',
 }

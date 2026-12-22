@@ -107,7 +107,11 @@ export async function fetchClassroomBoard(now: Date = getNow()): Promise<Classro
 
   // 학급 일정 = 날짜를 넣은 공지 (예전 '행사' 글도 함께)
   const classEvents: ScheduleItem[] = posts
-    .filter((post) => post.type === 'event' || (post.type === 'notice' && post.due_date))
+    .filter(
+      (post) =>
+        post.type === 'event' ||
+        ((post.type === 'notice' || post.type === 'newsletter') && post.due_date),
+    )
     .map((post) => ({
       date: post.due_date ?? post.created_at.slice(0, 10),
       title: post.title,
@@ -122,7 +126,7 @@ export async function fetchClassroomBoard(now: Date = getNow()): Promise<Classro
   return {
     classroom,
     teacherName: teacherResult.data?.name ?? '',
-    notices: posts.filter((post) => post.type !== 'event').map(toNotice),
+    notices: posts.filter((post) => post.type !== 'event').map((post) => toNotice(post)),
     duties: (dutiesResult.data ?? []).map((duty) => ({
       id: duty.id,
       weekday: duty.weekday,

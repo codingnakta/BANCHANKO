@@ -1,3 +1,4 @@
+import { useTodayBrief } from '@/features/ai'
 import { AppHeader } from '@/components/layout'
 import { Spinner } from '@/components/ui'
 import {
@@ -16,6 +17,7 @@ import { useNotifications } from '@/features/notifications'
  */
 export function StudentHomePage() {
   const { data, isPending, isError, error, refetch } = useDashboard()
+  const brief = useTodayBrief(data)
   const { unreadCount } = useNotifications()
 
   if (isPending) {
@@ -51,7 +53,7 @@ export function StudentHomePage() {
       />
 
       <div className="flex flex-col gap-4">
-        <TodayHeroCard tasks={data.todayTasks} />
+        <TodayHeroCard tasks={data.todayTasks} brief={brief} />
 
         {/* 꽂아 둔 우리반 과제와 내 할일 */}
         <PinnedTasks assignments={data.upcomingAssignments} />

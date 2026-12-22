@@ -119,8 +119,22 @@ export function TodoPage() {
                       className="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-brand-50"
                     >
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[15px] font-medium text-ink-900">
-                          {notice.title}
+                        <span className="flex items-center gap-1.5">
+                          <span
+                            className={cn(
+                              'truncate text-[15px] text-ink-900',
+                              !isTeacher && !notice.isRead ? 'font-semibold' : 'font-medium',
+                            )}
+                          >
+                            {notice.title}
+                          </span>
+                          {/* 읽음은 학생 기준이다. 교사는 자기가 올린 글이라 표시하지 않는다. */}
+                          {!isTeacher && !notice.isRead && (
+                            <span
+                              className="size-1.5 shrink-0 rounded-full bg-brand-500"
+                              aria-label="읽지 않음"
+                            />
+                          )}
                         </span>
                         {notice.body && (
                           <span className="mt-0.5 block truncate text-xs text-ink-500">

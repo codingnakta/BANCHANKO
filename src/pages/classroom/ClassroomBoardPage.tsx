@@ -84,8 +84,10 @@ export function ClassroomBoardPage() {
             }
           />
         )}
-        {isTeacher && (
+        {isTeacher ? (
           <MenuRow label="출결" to={ROUTES.teacher.attendance} meta="오늘 기록" />
+        ) : (
+          <MenuRow label="내 출결" to={ROUTES.classroomSection.myAttendance} meta="기록 보기" />
         )}
         <MenuRow
           label="학사일정"

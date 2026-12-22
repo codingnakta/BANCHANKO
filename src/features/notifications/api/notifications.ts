@@ -1,5 +1,15 @@
 import { supabase } from '@/lib/supabase'
+import { subDays } from 'date-fns'
+import { getNow } from '@/lib/date'
 import type { AppNotification } from '@/types'
+
+/** 알림으로 보여주는 기간 (일) */
+export const NOTIFICATION_DAYS = 90
+
+/** 이 시각 뒤에 올라온 글만 알림이다. */
+export function notificationSince(): string {
+  return subDays(getNow(), NOTIFICATION_DAYS).toISOString()
+}
 
 /**
  * 알림은 따로 쌓지 않고 교사가 올린 글을 그대로 본다.
@@ -17,6 +27,8 @@ export async function fetchNotifications(
       .from('posts')
       .select('id, type, title, body, created_at')
       .eq('classroom_id', classroomId)
+      // 알림은 90일만 보관한다 (처리방침 제4조). 더 오래된 글은 알림에서 빠진다.
+      .gte('created_at', notificationSince())
       .order('created_at', { ascending: false })
       .limit(50),
     supabase.from('notification_reads').select('post_id, read_at').eq('user_id', userId),
@@ -31,7 +43,12 @@ export async function fetchNotifications(
 
   return (postsResult.data ?? []).map((post) => ({
     id: post.id,
-    type: post.type === 'assignment' ? 'assignment_due' : 'notice',
+    type:
+      post.type === 'assignment'
+        ? 'assignment_due'
+        : post.type === 'newsletter'
+          ? 'newsletter'
+          : 'notice',
     title: post.title,
     body: post.body ?? undefined,
     createdAt: post.created_at,

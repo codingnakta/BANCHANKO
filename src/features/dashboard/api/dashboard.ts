@@ -2,6 +2,7 @@ import { format } from 'date-fns'
 import { supabase } from '@/lib/supabase'
 import { getNow } from '@/lib/date'
 import { fetchMyClassroom } from '@/features/classroom/api/myClassroom'
+import { notificationSince } from '@/features/notifications/api/notifications'
 import type { ClassroomRow, PostRow } from '@/lib/supabase/database.types'
 import type {
   CleaningDuty,
@@ -21,10 +22,19 @@ interface NeisMeal {
   meal: { date: string; items: string[]; calorie: string | null } | null
 }
 
-export function toNotice(row: PostRow): Notice {
+/**
+ * @param readIds 보는 사람이 이미 읽은 글. 넘기지 않으면 읽음 여부를 따지지 않는 화면이라
+ *                모두 읽은 것으로 둔다(안 읽음 표시가 엉뚱하게 뜨지 않게).
+ */
+export function toNotice(row: PostRow, readIds?: Set<string>): Notice {
   return {
     id: row.id,
-    type: row.type === 'assignment' ? 'assignment' : 'notice',
+    type:
+      row.type === 'assignment'
+        ? 'assignment'
+        : row.type === 'newsletter'
+          ? 'newsletter'
+          : 'notice',
     title: row.title,
     body: row.body ?? '',
     externalUrl: row.link_url ?? undefined,
@@ -34,8 +44,8 @@ export function toNotice(row: PostRow): Notice {
     dueAt: row.due_date ? `${row.due_date}T00:00:00` : undefined,
     subject: row.subject ?? undefined,
     authorId: row.author_id,
-    // 읽음 추적은 아직 스키마에 없다. 전부 미확인으로 둔다.
-    isRead: false,
+    // 알림과 같은 기준이다. 90일이 지난 글은 읽음 기록을 파기하므로 읽은 것으로 본다.
+    isRead: !readIds || readIds.has(row.id) || row.created_at < notificationSince(),
   }
 }
 
@@ -122,7 +132,7 @@ export async function fetchDashboard(
   // "오늘"은 브라우저 로컬 시각 기준이어야 한다 (서버는 UTC)
   const isoDate = format(now, 'yyyy-MM-dd')
 
-  const [neis, postsResult, dutiesResult] = await Promise.all([
+  const [neis, postsResult, dutiesResult, readsResult] = await Promise.all([
     fetchNeis(classroom, isoDate),
     supabase
       .from('posts')
@@ -134,6 +144,8 @@ export async function fetchDashboard(
       .select('*')
       .eq('classroom_id', classroom.id)
       .eq('weekday', now.getDay()),
+    // 내가 읽은 글 (RLS 가 본인 것만 내준다)
+    supabase.from('notification_reads').select('post_id'),
   ])
 
   // 조용히 빈 화면을 보여주면 "등록했는데 안 뜬다"의 원인을 알 수 없다. 그대로 드러낸다.
@@ -146,12 +158,16 @@ export async function fetchDashboard(
   }
 
   const posts = postsResult.data ?? []
-  const notices = posts.filter((post) => post.type === 'notice').map(toNotice)
+  const readIds = new Set((readsResult.data ?? []).map((row) => row.post_id))
+  const withRead = (post: PostRow) => toNotice(post, readIds)
+  const notices = posts
+    .filter((post) => post.type === 'notice' || post.type === 'newsletter')
+    .map(withRead)
   // 마감이 지난 과제도 숨기지 않는다. 등록한 게 홈에서 사라지면 교사가 당황한다.
   // 대신 임박한 순서로 세우고, 지난 것은 화면에서 '기한 지남'으로 구분해 보여준다.
   const assignments = posts
     .filter((post) => post.type === 'assignment')
-    .map(toNotice)
+    .map(withRead)
     .sort((a, b) => {
       const upcoming = (notice: Notice) =>
         !notice.dueAt || notice.dueAt.slice(0, 10) >= isoDate ? 0 : 1
@@ -225,14 +241,16 @@ function buildTodayTasks(
     label: assignment.title,
     tag: assignment.subject || '과제',
     detail: assignment.body || undefined,
+    href: `/notices/${assignment.id}`,
   }))
 
   for (const notice of notices.filter(isToday)) {
     tasks.push({
       id: notice.id,
       label: notice.title,
-      tag: '공지',
+      tag: notice.type === 'newsletter' ? '가정통신문' : '공지',
       detail: notice.body || undefined,
+      href: `/notices/${notice.id}`,
     })
   }
 

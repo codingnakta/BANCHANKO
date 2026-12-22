@@ -1,3 +1,4 @@
+import { useTodayBrief } from '@/features/ai'
 import { AppHeader } from '@/components/layout'
 import { useCurrentUser } from '@/features/auth/hooks/useCurrentUser'
 import { Card, Spinner } from '@/components/ui'
@@ -17,6 +18,7 @@ import {
 export function TeacherHomePage() {
   const teacherName = useCurrentUser()?.name ?? ''
   const { data, isPending, isError, error, refetch } = useDashboard()
+  const brief = useTodayBrief(data)
 
   if (isPending) {
     return (
@@ -49,7 +51,7 @@ export function TeacherHomePage() {
       <AppHeader heading={`${teacherName} 선생님 안녕하세요`} />
 
       <div className="flex flex-col gap-6">
-        <TodayHeroCard tasks={data.todayTasks} />
+        <TodayHeroCard tasks={data.todayTasks} brief={brief} />
 
         {/* 꽂아 둔 우리반 과제와 내 할일 */}
         <PinnedTasks assignments={data.upcomingAssignments} />

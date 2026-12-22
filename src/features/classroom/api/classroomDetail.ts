@@ -56,7 +56,7 @@ export async function fetchClassroomDetail(now: Date = getNow()): Promise<Classr
     timetable: neis.timetable,
     meal: neis.meal,
     cleaningDuties,
-    notices: (postsResult.data ?? []).map(toNotice),
+    notices: (postsResult.data ?? []).map((post) => toNotice(post)),
     events: [],
   }
 }

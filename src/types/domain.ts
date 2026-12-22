@@ -28,7 +28,12 @@ export type SyncSourceType = 'timetable' | 'meal'
 export type SyncReviewStatus = 'pending' | 'reviewed' | 'published' | 'failed'
 
 /** 알림 유형 (F-IAXPMY) */
-export type NotificationType = 'notice' | 'assignment_due' | 'cleaning_duty' | 'event'
+export type NotificationType =
+  | 'notice'
+  | 'newsletter'
+  | 'assignment_due'
+  | 'cleaning_duty'
+  | 'event'
 
 export interface UserProfile {
   id: string

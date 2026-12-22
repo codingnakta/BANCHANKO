@@ -17,10 +17,11 @@ import { cn } from '@/lib/utils'
 import type { PostType } from '@/lib/supabase/database.types'
 
 /** 고를 수 있는 유형. 예전 '행사'는 날짜가 있는 공지로 대신한다. */
-const TYPES = ['notice', 'assignment'] as const
+const TYPES = ['notice', 'newsletter', 'assignment'] as const
 
 const TYPE_LABEL: Record<PostType, string> = {
   notice: '공지',
+  newsletter: '가정통신문',
   assignment: '과제',
   event: '공지',
 }
@@ -147,8 +148,16 @@ export function NoticeEditPage() {
           </div>
         )}
 
-        {form.type === 'notice' && (
-          <Field label="날짜" htmlFor="noticeDate" hint="일정이 있는 공지라면 날짜를 넣어주세요 (선택)">
+        {form.type !== 'assignment' && (
+          <Field
+            label="날짜"
+            htmlFor="noticeDate"
+            hint={
+              form.type === 'newsletter'
+                ? '회신 기한이나 행사 날짜가 있으면 넣어주세요 (선택)'
+                : '일정이 있는 공지라면 날짜를 넣어주세요 (선택)'
+            }
+          >
             <Input
               id="noticeDate"
               type="date"
@@ -164,7 +173,11 @@ export function NoticeEditPage() {
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
             placeholder={
-              form.type === 'assignment' ? '수학 익힘책 32~35p' : '체육대회 반티 색상 투표 안내'
+              form.type === 'assignment'
+                ? '수학 익힘책 32~35p'
+                : form.type === 'newsletter'
+                  ? '2학기 학부모 상담 주간 안내'
+                  : '체육대회 반티 색상 투표 안내'
             }
           />
         </Field>
@@ -175,7 +188,11 @@ export function NoticeEditPage() {
             value={form.body}
             onChange={(e) => setForm({ ...form, body: e.target.value })}
             rows={7}
-            placeholder="학생들에게 전할 내용을 적어주세요."
+            placeholder={
+              form.type === 'newsletter'
+                ? '가정에 전할 내용을 적어주세요. 길어도 괜찮아요 — 상세 화면에서 AI가 요약해 보여줘요.'
+                : '학생들에게 전할 내용을 적어주세요.'
+            }
             className="w-full rounded-xl border border-ink-200 bg-white px-4 py-3 text-base text-ink-900 placeholder:text-ink-400 focus:outline-2 focus:outline-brand-500"
           />
         </Field>

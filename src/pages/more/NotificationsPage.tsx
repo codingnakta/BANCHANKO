@@ -1,5 +1,13 @@
 import { Link, useNavigate } from 'react-router'
-import { Bell, CalendarDays, ChevronLeft, Megaphone, NotebookPen, Sparkles } from 'lucide-react'
+import {
+  Bell,
+  CalendarDays,
+  ChevronLeft,
+  Mail,
+  Megaphone,
+  NotebookPen,
+  Sparkles,
+} from 'lucide-react'
 import { EmptyState } from '@/components/ui'
 import { ROUTES } from '@/constants'
 import { useNotifications } from '@/features/notifications'
@@ -9,6 +17,7 @@ import type { AppNotification, NotificationType } from '@/types'
 
 const TYPE_META: Record<NotificationType, { label: string; icon: typeof Bell }> = {
   notice: { label: '공지', icon: Megaphone },
+  newsletter: { label: '가정통신문', icon: Mail },
   assignment_due: { label: '과제 마감', icon: NotebookPen },
   cleaning_duty: { label: '청소 당번', icon: Sparkles },
   event: { label: '행사', icon: CalendarDays },
@@ -123,7 +132,7 @@ export function NotificationsPage() {
       )}
 
       <p className="mt-6 px-1 text-xs text-ink-400">
-        알림은 서비스 안에서만 표시되며 푸시·문자·이메일로 발송되지 않습니다.
+        알림은 최근 90일 것만 보여주며, 서비스 안에서만 표시되고 푸시·문자·이메일로 발송되지 않습니다.
       </p>
     </>
   )

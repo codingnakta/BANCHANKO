@@ -24,6 +24,7 @@ import { RolesSectionPage } from '@/pages/classroom/sections/RolesSectionPage'
 import { TimetableSectionPage } from '@/pages/classroom/sections/TimetableSectionPage'
 import { MealSectionPage } from '@/pages/classroom/sections/MealSectionPage'
 import { RulesSectionPage } from '@/pages/classroom/sections/RulesSectionPage'
+import { MyAttendancePage } from '@/pages/classroom/sections/MyAttendancePage'
 import { ChatbotPage } from '@/pages/chat/ChatbotPage'
 // 공통
 import { TodoPage } from '@/pages/todo/TodoPage'
@@ -81,6 +82,7 @@ export function AppRouter() {
             <Route path={ROUTES.classroomSection.timetable} element={<TimetableSectionPage />} />
             <Route path={ROUTES.classroomSection.meal} element={<MealSectionPage />} />
             <Route path={ROUTES.classroomSection.rules} element={<RulesSectionPage />} />
+            <Route path={ROUTES.classroomSection.myAttendance} element={<MyAttendancePage />} />
 
             <Route path={ROUTES.chat} element={<ChatbotPage />} />
             <Route path={ROUTES.notifications} element={<NotificationsPage />} />

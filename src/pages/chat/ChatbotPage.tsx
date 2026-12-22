@@ -16,7 +16,7 @@ import {
  * 근거가 없거나 권한 밖 질문이면 추정하지 않고 답변 범위를 안내한다.
  */
 export function ChatbotPage() {
-  const { messages, isAnswering, send, isReady } = useChat()
+  const { messages, isAnswering, send, clear, isReady } = useChat()
   const bottomRef = useRef<HTMLDivElement>(null)
   const started = messages.length > 0
 
@@ -35,6 +35,20 @@ export function ChatbotPage() {
           <ChevronLeft className="size-6" aria-hidden />
         </Link>
         <h1 className="text-xl font-semibold text-ink-900">무엇이든 물어보세요</h1>
+
+        {/* 대화는 계정에 남는다. 지우고 싶을 때 바로 지울 수 있게 한다. */}
+        {started && (
+          <button
+            type="button"
+            onClick={() => {
+              if (window.confirm('지금까지의 대화를 모두 지울까요? 되살릴 수 없어요.')) void clear()
+            }}
+            disabled={isAnswering}
+            className="ml-auto text-sm font-medium text-ink-500 hover:text-ink-900 disabled:opacity-50"
+          >
+            대화 지우기
+          </button>
+        )}
       </header>
 
       <div className="flex-1">

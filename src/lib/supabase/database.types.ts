@@ -9,7 +9,7 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 
 export type UserRole = 'teacher' | 'student'
 export type SchoolLevel = 'middle' | 'high'
-export type PostType = 'notice' | 'assignment' | 'event'
+export type PostType = 'notice' | 'newsletter' | 'assignment' | 'event'
 export type AttendanceStatus = 'present' | 'absent' | 'late' | 'early_leave' | 'excused'
 
 export type Database = {
@@ -220,6 +220,30 @@ export type Database = {
             referencedColumns: ['id']
           },
         ]
+      }
+      chat_messages: {
+        Row: {
+          id: string
+          user_id: string
+          role: 'user' | 'assistant'
+          text: string
+          status: string | null
+          sources: unknown
+          mascot: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          role: 'user' | 'assistant'
+          text: string
+          status?: string | null
+          sources?: unknown
+          mascot?: string | null
+          created_at?: string
+        }
+        Update: Record<string, never>
+        Relationships: []
       }
       notification_reads: {
         Row: {

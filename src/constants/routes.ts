@@ -39,6 +39,8 @@ export const ROUTES = {
     meal: '/classroom/meal',
     schedule: '/classroom/schedule',
     rules: '/classroom/rules',
+    /** 학생이 자기 출결만 보는 화면 */
+    myAttendance: '/classroom/attendance',
   },
   noticeDetail: (id: string) => `/notices/${id}`,
 
