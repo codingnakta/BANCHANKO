@@ -93,6 +93,11 @@ export function LoginPage() {
             지금은 둘러보기만 이용할 수 있어요.
           </p>
         )}
+        <p className="mt-3 text-center text-xs">
+          <a href="/intro" className="font-medium text-brand-700 underline underline-offset-2">
+            반창고 소개 보기
+          </a>
+        </p>
       </div>
     </main>
   )
