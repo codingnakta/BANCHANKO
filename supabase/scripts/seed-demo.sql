@@ -168,8 +168,7 @@ begin
     (c, s, 'assignment', '영어', '단어 시험 범위 정리', '선생님이 말씀하신 범위: 교재 Unit 9~10 단어. 시험은 수업 시작하자마자 봅니다.',
      today + 2, null, now() - interval '1 day');
 
-  -- 학생이 이미 읽은 글, 홈에 고정한 글
-  insert into notification_reads (user_id, post_id) values (s, p_read1), (s, p_read2);
+  -- 홈에 고정한 글. 읽음은 넣지 않는다 — 체험 계정의 읽음은 관람객 각자의 브라우저에만 남는다.
   update profiles set pinned_post_id = p_pin where id in (t, s);
 
   -- ── 출결 (지난 10번의 등교일) ────────────────────────────
