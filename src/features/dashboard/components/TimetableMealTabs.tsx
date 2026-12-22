@@ -2,6 +2,7 @@ import { useState } from 'react'
 import bunnyMascot from '@/assets/mascots/bunny.png'
 import catMascot from '@/assets/mascots/cat.png'
 import { formatTime } from '@/lib/date'
+import { useCurrentPeriod } from '../hooks/useCurrentPeriod'
 import { cn } from '@/lib/utils'
 import type { MealMenu, TimetableEntry } from '@/types'
 
@@ -10,8 +11,8 @@ type TabKey = 'timetable' | 'meal'
 interface TimetableMealTabsProps {
   entries: TimetableEntry[] | null
   meal: MealMenu | null
-  /** 현재 진행 중인 교시 — 시안에서 파란색으로 강조된다 */
-  currentPeriod?: number
+  /** 학교급 — 지금 진행 중인 교시를 가려 파란색으로 강조한다 */
+  schoolLevel?: 'middle' | 'high' | null
 }
 
 /**
@@ -19,8 +20,9 @@ interface TimetableMealTabsProps {
  * 두 데이터 모두 교사 검수·공개된 것만 전달된다. (F-OHHQTM)
  * 시안대로 탭에 따라 우측 마스코트가 토끼 ↔ 고양이로 바뀐다.
  */
-export function TimetableMealTabs({ entries, meal, currentPeriod }: TimetableMealTabsProps) {
+export function TimetableMealTabs({ entries, meal, schoolLevel }: TimetableMealTabsProps) {
   const [tab, setTab] = useState<TabKey>('timetable')
+  const currentPeriod = useCurrentPeriod(schoolLevel)
 
   return (
     <section>
@@ -95,7 +97,14 @@ function TimetableList({
         const isCurrent = entry.period === currentPeriod
         const isEmpty = !entry.subject
         return (
-          <li key={entry.id} className="flex items-center gap-4 py-1">
+          <li
+            key={entry.id}
+            aria-current={isCurrent ? 'true' : undefined}
+            className={cn(
+              'flex items-center gap-4 py-1',
+              isCurrent && '-mx-2 rounded-lg bg-brand-50 px-2',
+            )}
+          >
             <span
               className={cn(
                 'w-14 shrink-0 text-xs font-medium',

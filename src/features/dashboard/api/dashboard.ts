@@ -190,7 +190,7 @@ export async function fetchDashboard(
   return {
     classroomName: classroom.name,
     todayTasks: buildTodayTasks(notices, assignments, cleaningDuties, isoDate, viewer),
-    currentPeriod: undefined,
+    schoolLevel: classroom.school_level === 'middle' || classroom.school_level === 'high' ? classroom.school_level : null,
     timetable: neis.timetable,
     meal: neis.meal,
     cleaningDuties,

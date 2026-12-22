@@ -61,7 +61,7 @@ export function StudentHomePage() {
         <TimetableMealTabs
           entries={data.timetable}
           meal={data.meal}
-          currentPeriod={data.currentPeriod}
+          schoolLevel={data.schoolLevel}
         />
 
       </div>

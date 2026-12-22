@@ -57,7 +57,11 @@ export function TeacherHomePage() {
         <TodayDutyCard duties={data.cleaningDuties} editTo={ROUTES.teacher.settings} />
 
         {/* 시간표·급식 — 학생 홈과 같은 탭 카드 */}
-        <TimetableMealTabs entries={data.timetable} meal={data.meal} />
+        <TimetableMealTabs
+          entries={data.timetable}
+          meal={data.meal}
+          schoolLevel={data.schoolLevel}
+        />
       </div>
     </>
   )

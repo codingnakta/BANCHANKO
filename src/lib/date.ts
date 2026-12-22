@@ -5,7 +5,7 @@ import { ko } from 'date-fns/locale'
  * ⚠️ 테스트용 — 앱 전체가 '오늘'로 여기는 날짜를 고정한다.
  * 실제 시각을 쓰려면 이 값을 null로 되돌리면 된다.
  */
-const FIXED_TODAY: string | null = '2026-08-26'
+const FIXED_TODAY: string | null = null
 
 /** 앱이 '지금'으로 쓰는 시각. new Date() 대신 이 함수를 쓴다. */
 export function getNow(): Date {

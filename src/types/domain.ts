@@ -138,8 +138,8 @@ export interface DashboardSummary {
   classroomName: string
   /** "오늘 뭐 하지?" 카드에 모아 보여줄 오늘 할 일 */
   todayTasks: TodayTask[]
-  /** 현재 진행 중인 교시 — 시간표에서 강조 표시한다 */
-  currentPeriod?: number
+  /** 학교급 — 교시별 수업 시각이 달라 '지금 교시'를 가릴 때 쓴다 */
+  schoolLevel: 'middle' | 'high' | null
   /** 오늘 시간표 — 미공개 연동 데이터는 포함하지 않으므로 null 가능 */
   timetable: TimetableEntry[] | null
   meal: MealMenu | null
