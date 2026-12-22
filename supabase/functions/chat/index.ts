@@ -8,7 +8,9 @@
  *   npx supabase functions deploy chat
  *
  * 요청 (POST):
- *   { question, role, facts, today, history }
+ *   { question, facts, today, history }
+ *   역할은 요청에 적힌 값을 믿지 않고, 로그인 토큰으로 profiles 에서 직접 읽는다.
+ *   (학생이 role 을 'teacher' 로 바꿔 보내도 교사용 제안을 받을 수 없다)
  *   history 는 이번 대화에서 오간 최근 메시지다. 앞의 답을 기억해야
  *   "그럼 그거 등록해줘" 같은 말이 통한다.
  *
@@ -33,7 +35,6 @@ const CORS_HEADERS = {
 
 interface ChatRequest {
   question?: string
-  role?: 'teacher' | 'student'
   facts?: string[]
   today?: string
   history?: { role?: string; text?: string }[]
@@ -61,6 +62,40 @@ function toTurns(history: ChatRequest['history']): ChatTurn[] {
     }))
     .filter((turn) => turn.content.trim().length > 0)
     .slice(-HISTORY_LIMIT)
+}
+
+/**
+ * 로그인 토큰으로 이 사람의 역할을 읽는다.
+ *
+ * 토큰을 그대로 들고 profiles 를 조회하므로 RLS 가 본인 줄만 내준다.
+ * 토큰이 가짜거나 만료됐으면 조회 자체가 거부되어 null 이 된다.
+ */
+async function resolveRole(request: Request): Promise<'teacher' | 'student' | null> {
+  const authorization = request.headers.get('Authorization') ?? ''
+  const token = authorization.replace(/^Bearer\s+/i, '')
+  const supabaseUrl = Deno.env.get('SUPABASE_URL')
+  const anonKey = Deno.env.get('SUPABASE_ANON_KEY')
+  if (!token || !supabaseUrl || !anonKey) return null
+
+  let userId: string
+  try {
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    userId = JSON.parse(atob(payload)).sub
+  } catch {
+    return null
+  }
+  if (!/^[0-9a-f-]{36}$/i.test(userId ?? '')) return null
+
+  const response = await fetch(
+    `${supabaseUrl}/rest/v1/profiles?select=role&id=eq.${userId}`,
+    { headers: { apikey: anonKey, Authorization: `Bearer ${token}` } },
+  )
+  if (!response.ok) return null
+
+  const rows = await response.json()
+  const role = Array.isArray(rows) ? rows[0]?.role : null
+  // 역할을 아직 안 정한 계정은 학급이 없어 챗봇을 쓸 일이 없다
+  return role === 'teacher' || role === 'student' ? role : null
 }
 
 /** 교사가 부탁한 일을 모델이 채워 오는 제안 */
@@ -334,7 +369,10 @@ Deno.serve(async (request) => {
   const question = (payload.question ?? '').trim()
   if (!question) return json({ error: '질문이 비어 있습니다.' }, 400)
 
-  const role = payload.role === 'teacher' ? 'teacher' : 'student'
+  // 요청에 적힌 role 은 쓰지 않는다. 누구든 바꿔 보낼 수 있는 값이다.
+  const role = await resolveRole(request)
+  if (!role) return json({ error: '로그인이 필요합니다.' }, 401)
+
   const today = /^\d{4}-\d{2}-\d{2}$/.test(payload.today ?? '')
     ? payload.today!
     : new Date().toISOString().slice(0, 10)
