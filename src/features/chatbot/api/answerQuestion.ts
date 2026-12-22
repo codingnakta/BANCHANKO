@@ -22,7 +22,7 @@ export function pickMascot(topics: Topic[]): MascotKey {
  * 질문에 대한 답변을 만든다 (F-CCZIQT).
  *
  * 근거는 앱이 직접 뽑는다(retrieveContext). 그 근거만 들려 보내고
- * 문장은 업스테이지 Solar 가 만든다 — API 키를 브라우저에 둘 수 없어
+ * 문장은 AI 가 만든다 — API 키를 브라우저에 둘 수 없어
  * Supabase Edge Function('chat')을 거친다.
  *
  * 교사가 "~ 해줘"라고 하면 실행 제안(action)이 함께 온다.
@@ -63,7 +63,8 @@ export async function answerQuestion(
   if (topics.length === 0) {
     return {
       status: 'out_of_scope',
-      text: '저는 우리 반의 시간표, 급식, 청소 당번, 과제, 공지, 행사에 대해서만 답할 수 있어요. 그 밖의 내용은 담임 선생님께 여쭤봐 주세요.',
+      // AI 가 답하지 못했을 때만 여기로 온다. 대화를 잇던 중일 수 있으니 범위 밖이라고 단정하지 않는다.
+      text: '지금은 답변을 만들지 못했어요. 잠시 후 다시 물어봐 주세요. 시간표, 급식, 청소 당번, 과제, 공지, 행사는 바로 알려드릴 수 있어요.',
       sources: [],
       mascot: DEFAULT_MASCOT,
     }
@@ -87,31 +88,50 @@ export async function answerQuestion(
   }
 }
 
-/** 업스테이지 Solar 호출. 실패하면 null 을 돌려 규칙 기반 답변으로 넘긴다. */
+/** AI 가 잠깐 바쁘다고 거절할 때 다시 불러 보는 횟수와 간격 */
+const RETRY_DELAYS_MS = [700, 1500]
+
+/** 다시 불러 볼 만한 실패인지 — AI 쪽 일시 오류(502·500)와 네트워크 오류만 그렇다. */
+function isTransient(error: unknown): boolean {
+  const status = (error as { context?: { status?: number } } | null)?.context?.status
+  return status === undefined || status === 502 || status === 500
+}
+
+/**
+ * AI 호출 (Edge Function 'chat'). 끝내 실패하면 null 을 돌려 규칙 기반 답변으로 넘긴다.
+ * 무료 AI 는 붐빌 때 한 번씩 거절하므로 잠깐 쉬었다가 두 번까지 다시 부른다.
+ */
 async function generate(
   question: string,
   facts: string[],
   role: UserRole | null,
   history: ChatMessage[],
 ): Promise<{ reply: string; action: ChatAction | null } | null> {
-  try {
-    const { data, error } = await supabase.functions.invoke<{
-      reply?: string
-      action?: ChatAction | null
-    }>('chat', {
-      body: {
-        question,
-        role: role ?? 'student',
-        facts,
-        today: getTodayIso(),
-        history: history.map((message) => ({ role: message.role, text: message.text })),
-      },
-    })
+  for (let attempt = 0; ; attempt += 1) {
+    let transient = true
+    try {
+      const { data, error } = await supabase.functions.invoke<{
+        reply?: string
+        action?: ChatAction | null
+      }>('chat', {
+        body: {
+          question,
+          role: role ?? 'student',
+          facts,
+          today: getTodayIso(),
+          history: history.map((message) => ({ role: message.role, text: message.text })),
+        },
+      })
 
-    if (error || !data?.reply) return null
-    return { reply: data.reply, action: data.action ?? null }
-  } catch {
-    // 함수 미배포·네트워크 오류 — 조용히 규칙 기반으로 되돌아간다
-    return null
+      if (!error && data?.reply) return { reply: data.reply, action: data.action ?? null }
+      transient = isTransient(error)
+    } catch {
+      // 네트워크 오류 — 아래에서 다시 시도한다
+    }
+
+    const delay = RETRY_DELAYS_MS[attempt]
+    // 키 없음·로그인 만료처럼 다시 불러도 같은 실패는 바로 규칙 기반으로 넘긴다
+    if (!transient || delay === undefined) return null
+    await new Promise((resolve) => setTimeout(resolve, delay))
   }
 }
