@@ -55,7 +55,7 @@ export async function answerQuestion(
       text: generated.reply,
       sources: facts.length > 0 ? sources : [],
       mascot: pickMascot(topics),
-      action: generated.action ?? undefined,
+      action: fixPastYear(generated.action) ?? undefined,
     }
   }
 
@@ -86,6 +86,22 @@ export async function answerQuestion(
     sources,
     mascot: pickMascot(topics),
   }
+}
+
+/**
+ * AI 가 "12월 25일"을 작년 날짜로 적어 오는 일이 있다. 연도를 말하지 않은 날짜가
+ * 이미 지난 날이면 다가오는 같은 날로 옮긴다. (지난 날짜로 과제를 내는 일은 없다)
+ */
+function fixPastYear(action: ChatAction | null): ChatAction | null {
+  if (!action || !('date' in action) || !action.date) return action
+
+  const today = getTodayIso()
+  if (action.date >= today) return action
+
+  const monthDay = action.date.slice(4)
+  const year = Number(today.slice(0, 4))
+  const thisYear = `${year}${monthDay}`
+  return { ...action, date: thisYear >= today ? thisYear : `${year + 1}${monthDay}` }
 }
 
 /** AI 가 잠깐 바쁘다고 거절할 때 다시 불러 보는 횟수와 간격 */
