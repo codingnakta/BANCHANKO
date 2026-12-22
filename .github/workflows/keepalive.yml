@@ -1,0 +1,24 @@
+# Supabase 무료 요금제는 일주일 동안 요청이 없으면 프로젝트를 일시 정지한다.
+# 하루 두 번 DB 를 가볍게 건드려 전시 기간에 멈추지 않게 한다.
+# 아래 키는 브라우저에도 그대로 실리는 공개 키다.
+name: keepalive
+
+on:
+  schedule:
+    - cron: '17 3,15 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Supabase 심박
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 30 --retry 3 \
+            -X POST "https://mmqhjjwniiirkgwydzjw.supabase.co/rest/v1/rpc/keepalive" \
+            -H "apikey: sb_publishable_bkSbzJzbKE83KBHMvyFKrw_oYsLmFze" \
+            -H "Content-Type: application/json" \
+            -d '{}'
