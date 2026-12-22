@@ -1,10 +1,10 @@
 /**
- * AI 챗봇 (Deno / Supabase Edge Function) — 업스테이지 Solar.
+ * AI 챗봇 (Deno / Supabase Edge Function) — OpenAI 호환 AI (기본 Gemini).
  *
- * UPSTAGE_API_KEY 를 브라우저에 두지 않기 위해 이 함수를 거친다.
+ * AI 키를 브라우저에 두지 않기 위해 이 함수를 거친다.
  *
  * 배포:
- *   npx supabase secrets set UPSTAGE_API_KEY=up_xxx
+ *   npx supabase secrets set LLM_API_KEY=xxx
  *   npx supabase functions deploy chat
  *
  * 요청 (POST):
@@ -24,8 +24,33 @@
  *    (이 함수는 DB 에 쓰지 않는다. 쓰기 권한은 여전히 RLS 가 쥔다)
  */
 
+/**
+ * 어느 AI 를 부를지는 시크릿으로 정한다. OpenAI 호환(chat completions) 주소면 무엇이든 된다.
+ *   LLM_API_KEY   키 (필수. 없으면 예전 UPSTAGE_API_KEY 를 쓴다)
+ *   LLM_API_URL   주소 (기본: 구글 Gemini)
+ *   LLM_MODEL     모델 이름
+ * 예) Groq: LLM_API_URL=https://api.groq.com/openai/v1/chat/completions
+ */
+const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'
+const GEMINI_MODEL = 'gemini-flash-latest'
 const UPSTAGE_URL = 'https://api.upstage.ai/v1/chat/completions'
-const DEFAULT_MODEL = 'solar-pro2'
+const UPSTAGE_MODEL = 'solar-pro2'
+
+function resolveProvider(): { url: string; key: string; model: string } | null {
+  const key = Deno.env.get('LLM_API_KEY')
+  if (key) {
+    return {
+      url: Deno.env.get('LLM_API_URL') ?? GEMINI_URL,
+      key,
+      model: Deno.env.get('LLM_MODEL') ?? GEMINI_MODEL,
+    }
+  }
+  const upstage = Deno.env.get('UPSTAGE_API_KEY')
+  if (upstage) {
+    return { url: UPSTAGE_URL, key: upstage, model: Deno.env.get('UPSTAGE_MODEL') ?? UPSTAGE_MODEL }
+  }
+  return null
+}
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -353,10 +378,10 @@ Deno.serve(async (request) => {
     return json({ error: 'POST 만 받습니다.' }, 405)
   }
 
-  const apiKey = Deno.env.get('UPSTAGE_API_KEY')
-  if (!apiKey) {
+  const provider = resolveProvider()
+  if (!provider) {
     // 키가 없으면 앱이 규칙 기반 답변으로 되돌아간다
-    return json({ error: 'UPSTAGE_API_KEY 가 설정되지 않았습니다.' }, 503)
+    return json({ error: 'LLM_API_KEY 가 설정되지 않았습니다.' }, 503)
   }
 
   let payload: ChatRequest
@@ -378,14 +403,14 @@ Deno.serve(async (request) => {
     : new Date().toISOString().slice(0, 10)
 
   try {
-    const response = await fetch(UPSTAGE_URL, {
+    const response = await fetch(provider.url, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${apiKey}`,
+        Authorization: `Bearer ${provider.key}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: Deno.env.get('UPSTAGE_MODEL') ?? DEFAULT_MODEL,
+        model: provider.model,
         temperature: 0.2,
         messages: [
           { role: 'system', content: systemPrompt(role, today, payload.facts ?? []) },
@@ -397,7 +422,7 @@ Deno.serve(async (request) => {
 
     if (!response.ok) {
       const detail = await response.text()
-      console.error('[chat] 업스테이지 호출 실패', response.status, detail)
+      console.error('[chat] AI 호출 실패', response.status, detail)
       return json({ error: '답변을 만들지 못했습니다.' }, 502)
     }
 
