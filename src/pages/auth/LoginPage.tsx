@@ -6,11 +6,18 @@ import { useAuth } from '@/features/auth/hooks/useCurrentUser'
 import { TermsLink } from '@/features/legal'
 import { ROUTES } from '@/constants'
 import { supabase } from '@/lib/supabase'
+import { cn } from '@/lib/utils'
 
 /**
  * 체험 계정 — 누구나 눌러서 더미 학급(supabase/scripts/seed-demo.sql)을 둘러본다.
  * 비밀번호는 공개된 값이다. 이 계정에는 지어낸 데이터만 있고, 탈퇴·학년도 종료는 DB 가 막는다.
  */
+/**
+ * 구글 로그인을 보여줄지. 전시 기간에는 관람객의 실제 계정이 쌓이지 않게 숨겨 둔다.
+ * 다시 켜려면 배포 환경 변수에 VITE_GOOGLE_LOGIN=true 를 넣고 다시 배포한다.
+ */
+const GOOGLE_LOGIN = import.meta.env.VITE_GOOGLE_LOGIN === 'true'
+
 const DEMO_PASSWORD = 'mirim-10e4c684'
 
 const DEMO_ACCOUNTS = [
@@ -64,8 +71,8 @@ export function LoginPage() {
       </div>
 
       <div className="w-full max-w-sm">
-        <GoogleButton onClick={startGoogleLogin} disabled={isStarting} />
-        <div className="mt-3 flex gap-2">
+        {GOOGLE_LOGIN && <GoogleButton onClick={startGoogleLogin} disabled={isStarting} />}
+        <div className={cn('flex gap-2', GOOGLE_LOGIN && 'mt-3')}>
           {DEMO_ACCOUNTS.map((account) => (
             <button
               key={account.email}
@@ -83,12 +90,18 @@ export function LoginPage() {
             {error}
           </p>
         )}
-        <p className="mt-5 text-center text-xs leading-relaxed text-ink-500">
-          로그인하면 <TermsLink className="font-medium text-brand-600 underline underline-offset-2" />
-          과 개인정보 처리방침에
-          <br />
-          동의한 것으로 간주합니다.
-        </p>
+        {GOOGLE_LOGIN ? (
+          <p className="mt-5 text-center text-xs leading-relaxed text-ink-500">
+            로그인하면 <TermsLink className="font-medium text-brand-600 underline underline-offset-2" />
+            과 개인정보 처리방침에
+            <br />
+            동의한 것으로 간주합니다.
+          </p>
+        ) : (
+          <p className="mt-5 text-center text-xs leading-relaxed text-ink-500">
+            지어낸 학급 데이터로 둘러보는 체험 화면이에요.
+          </p>
+        )}
       </div>
     </main>
   )
