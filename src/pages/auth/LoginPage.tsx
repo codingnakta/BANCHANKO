@@ -8,32 +8,31 @@ import { ROUTES } from '@/constants'
 import { supabase } from '@/lib/supabase'
 
 /**
- * 체험 계정 로그인을 보여줄지. 배포 환경 변수 VITE_DEMO_LOGIN=true 일 때만 켜진다.
- * 계정은 supabase/scripts/seed-demo.sql 로 만든 더미 데이터 전용이다.
+ * 체험 계정 — 누구나 눌러서 더미 학급(supabase/scripts/seed-demo.sql)을 둘러본다.
+ * 비밀번호는 공개된 값이다. 이 계정에는 지어낸 데이터만 있고, 탈퇴·학년도 종료는 DB 가 막는다.
  */
-const DEMO_LOGIN = import.meta.env.VITE_DEMO_LOGIN === 'true'
+const DEMO_PASSWORD = 'mirim-10e4c684'
 
 const DEMO_ACCOUNTS = [
   { label: '선생님으로 둘러보기', email: 'teacher@demo.invalid' },
   { label: '학생으로 둘러보기', email: 'student@demo.invalid' },
 ]
 
-/** 로그인 화면 (F-UBHBGS). 구글 OAuth 하나만 제공한다. (체험 계정은 설정으로 켰을 때만) */
+/** 로그인 화면 (F-UBHBGS). 구글 OAuth 하나만 제공한다. 그 아래에 체험 계정 둘러보기가 있다. */
 export function LoginPage() {
   const { session, isLoading } = useAuth()
   const [error, setError] = useState<string | null>(null)
   const [isStarting, setIsStarting] = useState(false)
-  const [demoPassword, setDemoPassword] = useState('')
 
   async function startDemoLogin(email: string) {
     setError(null)
     setIsStarting(true)
     const { error: demoError } = await supabase.auth.signInWithPassword({
       email,
-      password: demoPassword,
+      password: DEMO_PASSWORD,
     })
     if (demoError) {
-      setError('체험 계정으로 들어가지 못했어요. 비밀번호를 확인해주세요.')
+      setError('체험 계정으로 들어가지 못했어요. 잠시 후 다시 시도해주세요.')
     }
     setIsStarting(false)
   }
@@ -66,33 +65,19 @@ export function LoginPage() {
 
       <div className="w-full max-w-sm">
         <GoogleButton onClick={startGoogleLogin} disabled={isStarting} />
-        {DEMO_LOGIN && (
-          <div className="mt-4 rounded-xl border border-ink-200 p-3">
-            <p className="mb-2 text-xs font-medium text-ink-500">체험 계정 (더미 데이터)</p>
-            <input
-              type="password"
-              value={demoPassword}
-              onChange={(e) => setDemoPassword(e.target.value)}
-              placeholder="체험 비밀번호"
-              aria-label="체험 비밀번호"
-              autoComplete="off"
-              className="mb-2 w-full rounded-lg border border-ink-200 px-3 py-2 text-sm text-ink-900 placeholder:text-ink-400 focus:outline-2 focus:outline-brand-500"
-            />
-            <div className="flex gap-2">
-              {DEMO_ACCOUNTS.map((account) => (
-                <button
-                  key={account.email}
-                  type="button"
-                  onClick={() => void startDemoLogin(account.email)}
-                  disabled={isStarting || !demoPassword}
-                  className="flex-1 rounded-lg bg-ink-100 px-2 py-2 text-sm font-medium text-ink-800 transition-colors hover:bg-ink-200 disabled:opacity-50"
-                >
-                  {account.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+        <div className="mt-3 flex gap-2">
+          {DEMO_ACCOUNTS.map((account) => (
+            <button
+              key={account.email}
+              type="button"
+              onClick={() => void startDemoLogin(account.email)}
+              disabled={isStarting}
+              className="flex-1 rounded-xl border border-ink-200 bg-white px-2 py-3 text-sm font-medium text-ink-700 transition-colors hover:bg-ink-50 disabled:opacity-50"
+            >
+              {account.label}
+            </button>
+          ))}
+        </div>
         {error && (
           <p role="alert" className="mt-3 text-center text-sm text-danger">
             {error}

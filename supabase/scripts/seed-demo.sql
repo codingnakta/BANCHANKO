@@ -8,14 +8,15 @@
 -- 같은 반 친구 5명은 출결을 채우려고 만든 계정이라 로그인할 수 없고,
 -- 나머지 학생은 명단에만 있다. 이름·연락처는 모두 지어낸 것이다.
 --
--- 쓰는 법: 아래 '여기에-비밀번호' 를 바꾼 뒤 Supabase SQL Editor 에서 실행.
+-- 비밀번호는 로그인 화면의 둘러보기 버튼이 쓰는 공개 값이다 (LoginPage.tsx 의 DEMO_PASSWORD 와 같아야 한다).
+-- 쓰는 법: Supabase SQL Editor 에서 실행.
 -- 다시 실행하면 체험 계정과 그 학급을 지우고 새로 만든다. 다른 계정은 건드리지 않는다.
 -- 이 파일은 마이그레이션이 아니다.
 -- ============================================================
 
 do $$
 declare
-  pw       text := '여기에-비밀번호';
+  pw       text := 'mirim-10e4c684';
   today    date := (now() at time zone 'Asia/Seoul')::date;
   t        uuid := gen_random_uuid();
   s        uuid := gen_random_uuid();
