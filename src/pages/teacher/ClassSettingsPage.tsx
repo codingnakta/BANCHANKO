@@ -3,7 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, X } from 'lucide-react'
 import { TeacherPageShell } from '@/components/layout'
 import { Button, Card, Field, Input, Spinner } from '@/components/ui'
-import { useCurrentUser } from '@/features/auth/hooks/useCurrentUser'
+import { ConfirmDeleteDialog, endSchoolYear } from '@/features/account'
+import { useAuth, useCurrentUser } from '@/features/auth/hooks/useCurrentUser'
 import { invalidateClassroomViews } from '@/lib/invalidate'
 import { myClassroomKeys } from '@/features/classroom/api/myClassroom'
 import {
@@ -35,6 +36,16 @@ export function ClassSettingsPage() {
   const [rules, setRules] = useState<string[]>([])
   const [duties, setDuties] = useState<DutyPlan>(emptyDutyPlan)
   const [saved, setSaved] = useState(false)
+
+  const { refresh } = useAuth()
+  const [ending, setEnding] = useState(false)
+
+  async function endYear() {
+    await endSchoolYear()
+    queryClient.clear()
+    // 학급이 없어졌으니 프로필을 다시 읽는다. 가드가 학급 만들기 화면으로 보낸다.
+    await refresh()
+  }
 
   // 서버 값이 도착하면 폼을 한 번만 채운다 (이후 교사의 입력이 이긴다)
   const [loadedClassroom, setLoadedClassroom] = useState<typeof classroom>(undefined)
@@ -142,7 +153,40 @@ export function ClassSettingsPage() {
             {mutation.error instanceof Error ? mutation.error.message : '저장하지 못했어요.'}
           </p>
         )}
+
+        {/* 학년도 종료 — 약관 제21조의 일괄 삭제 */}
+        <Card className="p-5">
+          <h2 className="text-base font-semibold text-ink-900">학년도 종료</h2>
+          <p className="mt-1.5 text-sm leading-relaxed text-ink-500">
+            학년도가 끝나면 학급과 학급 데이터를 모두 지워요. 다음 학년도로 넘기지 않아요.
+            선생님 계정은 남아서 새 학급을 다시 만들 수 있어요.
+          </p>
+          <Button variant="danger" size="md" className="mt-4" onClick={() => setEnding(true)}>
+            학급 데이터 모두 삭제
+          </Button>
+        </Card>
       </div>
+
+      {ending && (
+        <ConfirmDeleteDialog
+          title="학년도 종료"
+          confirmWord={classroom.name}
+          actionLabel="모두 삭제"
+          onConfirm={endYear}
+          onClose={() => setEnding(false)}
+        >
+          <p>
+            <b className="text-ink-900">{classroom.name}</b> 학급을 통째로 지워요.
+          </p>
+          <ul className="list-disc pl-5">
+            <li>학생 명단과 연락처, 1인1역</li>
+            <li>공지·과제·일정, 청소당번, 시간표, 학급규칙</li>
+            <li>출결 기록과 변경 이력</li>
+            <li>이 학급 학생들의 계정과 각자 적어 둔 내 할일</li>
+          </ul>
+          <p>출결 등 공식 기록은 나이스에 남아 있어요. 필요한 내용은 먼저 옮겨 적어 주세요.</p>
+        </ConfirmDeleteDialog>
+      )}
     </TeacherPageShell>
   )
 }

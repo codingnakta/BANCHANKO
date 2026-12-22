@@ -5,6 +5,8 @@ import type { ReactNode } from 'react'
 import { AppHeader } from '@/components/layout'
 import { Badge, Button, Input, Modal } from '@/components/ui'
 import { ROUTES } from '@/constants'
+import { useQueryClient } from '@tanstack/react-query'
+import { ConfirmDeleteDialog, deleteMyAccount } from '@/features/account'
 import { useAuth } from '@/features/auth/hooks/useCurrentUser'
 import { useMySeat } from '@/features/auth/hooks/useMySeat'
 import { updateMyName } from '@/features/auth/api/mySeat'
@@ -50,6 +52,15 @@ export function MorePage() {
 
   // 약관·처리방침·소개처럼 팝업으로 여는 문서
   const [doc, setDoc] = useState<{ title: string; text: string } | null>(null)
+
+  const queryClient = useQueryClient()
+  const [leaving, setLeaving] = useState(false)
+
+  async function leave() {
+    await deleteMyAccount()
+    // 지워진 계정의 데이터가 화면에 남지 않게 한다. 로그인 화면으로는 가드가 보낸다.
+    queryClient.clear()
+  }
 
   return (
     <>
@@ -111,6 +122,10 @@ export function MorePage() {
           />
         </Group>
 
+        <Group title="계정">
+          <MenuRow label="회원 탈퇴" onClick={() => setLeaving(true)} />
+        </Group>
+
         <button
           type="button"
           onClick={signOut}
@@ -124,6 +139,40 @@ export function MorePage() {
       </div>
 
       {doc && <LegalDialog title={doc.title} text={doc.text} onClose={() => setDoc(null)} />}
+
+      {leaving && (
+        <ConfirmDeleteDialog
+          title="회원 탈퇴"
+          confirmWord="탈퇴"
+          actionLabel="탈퇴하기"
+          onConfirm={leave}
+          onClose={() => setLeaving(false)}
+        >
+          {isTeacher ? (
+            <>
+              <p>선생님이 탈퇴하면 학급이 통째로 사라져요.</p>
+              <ul className="list-disc pl-5">
+                <li>학생 명단과 연락처, 공지·과제, 청소당번, 시간표, 출결 기록</li>
+                <li>이 학급 학생들의 계정과 각자 적어 둔 내 할일</li>
+                <li>선생님 계정</li>
+              </ul>
+              <p>남겨 둘 내용이 있으면 탈퇴하기 전에 따로 옮겨 적어 주세요.</p>
+            </>
+          ) : (
+            <>
+              <p>탈퇴하면 내 계정과 함께 아래 내용이 지워져요.</p>
+              <ul className="list-disc pl-5">
+                <li>내가 적은 내 할일과 내가 올린 과제</li>
+                <li>내 출결 기록과 알림 읽음 기록</li>
+              </ul>
+              <p>
+                선생님이 명단에서 지우기 전에 같은 구글 계정으로 다시 로그인하면 학급에 다시
+                들어가요.
+              </p>
+            </>
+          )}
+        </ConfirmDeleteDialog>
+      )}
 
       {editingName !== null && (
         <Modal title="이름 바꾸기" onClose={() => setEditingName(null)}>

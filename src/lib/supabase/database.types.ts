@@ -399,6 +399,16 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string | null
       }
+      /** 본인 계정 삭제. 교사면 학급·학급 데이터·소속 학생 계정까지 함께 지운다. */
+      delete_my_account: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      /** 교사가 학급과 학급 데이터 전체를 지운다. 교사 계정은 남는다. */
+      end_school_year: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
     }
     Enums: Record<string, never>
     CompositeTypes: Record<string, never>
